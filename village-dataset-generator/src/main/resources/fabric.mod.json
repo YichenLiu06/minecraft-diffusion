@@ -16,20 +16,14 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"name.modid.VillageDatasetGenerator"
+			"com.villagedataset.VillageDatasetGenerator"
 		],
 		"client": [
-			"name.modid.client.VillageDatasetGeneratorClient"
+			"com.villagedataset.client.VillageDatasetGeneratorClient"
 		]
 	},
-	"mixins": [
-		"village-dataset-generator.mixins.json",
-		{
-			"config": "village-dataset-generator.client.mixins.json",
-			"environment": "client"
-		}
-	],
 	"depends": {
+		"fawe": "*",
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",
 		"java": ">=25",

@@ -1,4 +1,4 @@
-package name.modid.client.mixin;
+package com.villagedataset.client.mixin;
 
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;

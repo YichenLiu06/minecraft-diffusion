@@ -1,4 +1,4 @@
-package name.modid.client;
+package com.villagedataset.client;
 
 import net.fabricmc.api.ClientModInitializer;
 
