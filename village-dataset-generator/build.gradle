@@ -13,10 +13,6 @@ repositories {
 		url = "https://maven.enginehub.org/repo/"
 	}
 	mavenCentral()
-
-	dependencies {
-		compileOnly files("../libs/fawe-fabric/versions/26.3/build/libs/fawe-fabric-26.3-0.7.0-alpha.1+mc26.3.jar")
-	}
 }
 
 loom {
@@ -37,7 +33,15 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	
+	// Data processing dependencies
 	implementation "org.jetbrains.bio:npy:0.3.5"
+	
+	// Minecraft includes Gson natively. compileOnly prevents runtime dependency duplication conflicts.
+	compileOnly "com.google.code.gson:gson:2.10.1"
+
+	// Moved safely outside of the repositories block
+	compileOnly files("../libs/fawe-fabric/versions/26.3/build/libs/fawe-fabric-26.3-0.7.0-alpha.1+mc26.3.jar")
 }
 
 processResources {

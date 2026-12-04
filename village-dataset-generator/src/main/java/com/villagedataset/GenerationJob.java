@@ -2,6 +2,7 @@ package com.villagedataset;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -13,6 +14,8 @@ import org.enginehub.linbus.stream.token.LinToken.Int;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -45,7 +48,7 @@ public class GenerationJob {
     public int jobIdCounter = 0;
     private GenerationSettings settings;
     private Set<Long> usedChunks = new HashSet<>();
-    private BlockStateArrayMapper blockStateArrayMapper = new BlockStateArrayMapper();
+    public BlockStateArrayMapper blockStateArrayMapper = new BlockStateArrayMapper();
 
     private static void discardEntities(
             ServerLevel level,
@@ -70,16 +73,15 @@ public class GenerationJob {
         this.settings = settings;
     }
 
-    private int tryOneSample(
+    public int tryOneSample(
             CommandContext<CommandSourceStack> context
-    ) throws CommandSyntaxException {
+    ) {
         CommandSourceStack source = context.getSource();
         CommandDispatcher<CommandSourceStack> dispatcher = source.dispatcher();
         ServerLevel level = source.getLevel();
 
         try {
-            String outputDir = StringArgumentType.getString(context, "output_path");
-            Files.createDirectories(new File(outputDir).toPath());
+            Files.createDirectories(settings.outputDirectory().toPath());
 
             Integer[][][] cleanProbe = blockStateArrayMapper.copyBlockStateArray(
                 level,
@@ -220,11 +222,12 @@ public class GenerationJob {
             }
 
             File file = new File(
-                outputDir,
+                settings.outputDirectory(),
                 "chunk_" + (jobIdCounter + 1) + ".npy"
             );
             if (capture == null) {
-                throw new Exception("No capture was made; skipping file write");
+                LOGGER.warn("No capture was made; skipping file write");
+                return 1;
             }
             int[] flat = new int[settings.captureSize().x() * settings.captureSize().y() * settings.captureSize().z()];
             int index = 0;
@@ -258,11 +261,52 @@ public class GenerationJob {
             );
             return 1;
         } catch (Exception e) {
-            LOGGER.error("Failed to generate the village", e);
+            LOGGER.error("An error occurred during dataset generation", e);
             source.sendFailure(
-                Component.literal("Could not generate the village: " + e.getMessage())
+                Component.literal("An error occurred: " + e.getMessage())
             );
             return 1;
         }
+    }
+
+    public void generateDataset(
+        CommandContext<CommandSourceStack> context
+    ) throws CommandSyntaxException {
+        while (jobIdCounter < settings.targetSamples()) {
+            int result = tryOneSample(context);
+        }
+    }
+
+    public void saveBlockStateVocabulary(
+    ) throws IOException {
+        File blockStateToIdFile = new File(
+            settings.outputDirectory(),
+            "block_state_to_id_map.json"
+        );
+        File idToBlockStateFile = new File(
+            settings.outputDirectory(),
+            "id_to_block_state_map.json"
+        );
+        Files.createDirectories(settings.outputDirectory().toPath());
+
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        try (FileWriter writer = new FileWriter(blockStateToIdFile)) {
+            gson.toJson(blockStateArrayMapper.getBlockStateToIdMap(), writer);
+            System.out.println("JSON file saved successfully!");
+        }
+
+        try (FileWriter writer = new FileWriter(idToBlockStateFile)) {
+            gson.toJson(blockStateArrayMapper.getIdToBlockStateMap(), writer);
+            System.out.println("JSON file saved successfully!");
+        }
+    }
+
+    public void resetJob(){
+        jobIdCounter = 0;
+        usedChunks.clear();
+    }
+
+    public BlockStateArrayMapper getBlockStateArrayMapper() {
+        return blockStateArrayMapper;
     }
 }

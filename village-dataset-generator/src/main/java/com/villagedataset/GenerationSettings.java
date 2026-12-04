@@ -1,9 +1,10 @@
 package com.villagedataset;
 
+import java.io.File;
 import java.nio.file.Path;
 
 public record GenerationSettings(
-    Path outputDirectory,
+    File outputDirectory,
     int targetSamples,
     Dimensions captureSize,
     Dimensions probeSize,

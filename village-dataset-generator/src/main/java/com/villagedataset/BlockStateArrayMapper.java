@@ -94,10 +94,15 @@ public class BlockStateArrayMapper {
     }
 
     Map<String, Integer> getBlockStateToIdMap() {
-        return blockStateToIdMap;
+        return Map.copyOf(blockStateToIdMap);
     }
     
     Map<Integer, String> getIdToBlockStateMap() {
-        return idToBlockStateMap;
+        return Map.copyOf(idToBlockStateMap);
+    }
+
+    void resetMaps() {
+        blockStateToIdMap.clear();
+        idToBlockStateMap.clear();
     }
 }
