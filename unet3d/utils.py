@@ -1,3 +1,7 @@
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 def crop_to_match(x1, x2, start_dim=None, end_dim=None):
 
     if start_dim is None:
@@ -29,3 +33,23 @@ def crop_to_match(x1, x2, start_dim=None, end_dim=None):
         index[dim] = slice(crop_start, crop_start + target_size)
 
     return x1[tuple(index)]
+
+def timestep_embedding(timesteps, embedding_dim, max_period=10000):
+    half_dim = embedding_dim // 2
+    freqs = torch.exp(
+        -F.log(max_period)
+        * torch.arange(
+            half_dim,
+            device=timesteps.device,
+            dtype=torch.float32,
+        )
+        / half_dim
+    )
+
+    args = timesteps[:, None].float() * freqs[None, :]
+    emb = torch.cat([torch.sin(args), torch.cos(args)], dim=1)
+
+    if embedding_dim % 2:
+        emb = F.pad(emb, (0, 1))
+
+    return emb
