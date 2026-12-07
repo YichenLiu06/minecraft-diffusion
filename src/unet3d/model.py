@@ -1,8 +1,8 @@
 import torch
-from unet3d.encoder import EncoderBlock3d
-from unet3d.decoder import DecoderBlock3d
-from unet3d.mlp import MLP
-from unet3d.utils import timestep_embedding
+from src.unet3d.encoder import EncoderBlock3d
+from src.unet3d.decoder import DecoderBlock3d
+from src.unet3d.mlp import MLP
+from src.unet3d.utils import timestep_embedding
 
 class UNet3d(torch.nn.Module):
     def __init__(self, 

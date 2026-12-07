@@ -1,5 +1,5 @@
 import torch
-from unet3d.conv_blocks import ConvReLU3d
+from src.unet3d.conv_blocks import ConvReLU3d
 
 class EncoderBlock3d(torch.nn.Module):
     def __init__(self, 

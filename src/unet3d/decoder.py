@@ -1,6 +1,6 @@
 import torch
-from unet3d.conv_blocks import ConvReLU3d
-from unet3d.utils import crop_to_match
+from src.unet3d.conv_blocks import ConvReLU3d
+from src.unet3d.utils import crop_to_match
 
 class DecoderBlock3d(torch.nn.Module):
     def __init__(self, 
