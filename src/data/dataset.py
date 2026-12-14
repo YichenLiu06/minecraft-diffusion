@@ -17,7 +17,7 @@ class VoxelDataset(torch.utils.data.Dataset):
             self.block_state_to_id = json.load(f)
 
         self.num_categories = len(self.block_state_to_id)
-        self.transform = transformg
+        self.transform = transform
 
     def __len__(self):
         return len(self.capture_paths)
