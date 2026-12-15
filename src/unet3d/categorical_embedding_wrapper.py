@@ -17,5 +17,5 @@ class CategoricalEmbeddingWrapper(nn.Module):
         )
 
     def forward(self, x, *args, **kwargs):
-        x = self.embedding(x)
+        x = self.embedding(x).squeeze(1).movedim(-1, 1)  # Move embedding dimension to channel dimension
         return self.model(x, *args, **kwargs)

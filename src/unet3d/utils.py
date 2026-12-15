@@ -1,6 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import math
 
 def crop_to_match(x1, x2, start_dim=None, end_dim=None):
 
@@ -37,7 +38,7 @@ def crop_to_match(x1, x2, start_dim=None, end_dim=None):
 def timestep_embedding(timesteps, embedding_dim, max_period=10000):
     half_dim = embedding_dim // 2
     freqs = torch.exp(
-        -F.log(max_period)
+        -math.log(max_period)
         * torch.arange(
             half_dim,
             device=timesteps.device,

@@ -23,9 +23,13 @@ class VoxelDataset(torch.utils.data.Dataset):
         return len(self.capture_paths)
 
     def __getitem__(self, idx):
-        voxel_data = torch.from_numpy(
-            np.load(self.capture_paths[idx])
-        ).long()
+        path = self.capture_paths[idx]
+        try:
+            capture = np.load(path)
+        except (OSError, ValueError, EOFError) as exc:
+            raise RuntimeError(f"Could not load voxel capture {path}: {exc}") from exc
+        voxel_data = torch.from_numpy(capture).long()
+        voxel_data = voxel_data.unsqueeze(0)  # Add channel dimension
 
         if self.transform is not None:
             voxel_data = self.transform(voxel_data)

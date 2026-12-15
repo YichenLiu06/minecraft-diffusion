@@ -1,19 +1,24 @@
+from modulefinder import Module
+
 import torch
+import torch.nn as nn
 
 def get_absorbing_state_beta_schedule(num_timesteps):
     schedule = torch.reciprocal(torch.tensor(num_timesteps)[None] - torch.arange(num_timesteps, dtype=torch.float32))
     return schedule
 
-class AbsorbingState():
+class AbsorbingState(nn.Module):
     def __init__(self, betas, num_categories):
-        self.betas = betas
-        self.alpha_bars = torch.cat([
-            torch.ones(1, dtype=betas.dtype, device=betas.device),
-            torch.cumprod(1 - betas, dim=0),
-        ])
+        super().__init__()
+        self.register_buffer("betas", betas)
+        self.register_buffer(
+            "alpha_bars",
+            torch.cat([betas.new_ones(1), (1 - betas).cumprod(dim=0)]),
+        )
         self.num_categories = num_categories
 
     def q_sample(self, x_0, t):
+
         keep_prob = self.alpha_bars[t].to(x_0.device)
         mask_voxels = torch.rand(x_0.shape, device=x_0.device) >= keep_prob
         x_t = x_0.masked_fill(mask_voxels, self.num_categories)
