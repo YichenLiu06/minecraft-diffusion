@@ -1,8 +1,8 @@
 import torch
 from src.unet3d.encoder import EncoderBlock3d
 from src.unet3d.decoder import DecoderBlock3d
-from src.unet3d.mlp import MLP
-from src.unet3d.utils import timestep_embedding
+from src.common.mlp import MLP
+from src.common.utils import sinusoidal_embedding
 
 class UNet3d(torch.nn.Module):
     def __init__(self, 
@@ -67,7 +67,7 @@ class UNet3d(torch.nn.Module):
 
     def forward(self, x, timesteps):
         skip_connections = []
-        timestep_embeddings = timestep_embedding(timesteps, self.base_channels)
+        timestep_embeddings = sinusoidal_embedding(timesteps, self.base_channels)
         timestep_embeddings = self.timestep_mlp(timestep_embeddings)
         for encoder in self.encoders:
             skip, x = encoder(x, timestep_embedding=timestep_embeddings)

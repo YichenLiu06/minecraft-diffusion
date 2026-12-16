@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 
 from src.data.dataset import VoxelDataset
-from src.unet3d.categorical_embedding_wrapper import CategoricalEmbeddingWrapper
+from src.common.categorical_embedding_wrapper import CategoricalEmbeddingWrapper
 from src.unet3d.forward import AbsorbingState, get_absorbing_state_beta_schedule
 from collections import deque
 from datetime import datetime

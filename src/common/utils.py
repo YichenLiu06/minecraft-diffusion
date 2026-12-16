@@ -1,7 +1,7 @@
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import math
 
 def crop_to_match(x1, x2, start_dim=None, end_dim=None):
 
@@ -35,19 +35,19 @@ def crop_to_match(x1, x2, start_dim=None, end_dim=None):
 
     return x1[tuple(index)]
 
-def timestep_embedding(timesteps, embedding_dim, max_period=10000):
+def sinusoidal_embedding(positions, embedding_dim, max_period=10000):
     half_dim = embedding_dim // 2
     freqs = torch.exp(
         -math.log(max_period)
         * torch.arange(
             half_dim,
-            device=timesteps.device,
+            device=positions.device,
             dtype=torch.float32,
         )
         / half_dim
     )
 
-    args = timesteps[:, None].float() * freqs[None, :]
+    args = positions[:, None].float() * freqs[None, :]
     emb = torch.cat([torch.sin(args), torch.cos(args)], dim=1)
 
     if embedding_dim % 2:
