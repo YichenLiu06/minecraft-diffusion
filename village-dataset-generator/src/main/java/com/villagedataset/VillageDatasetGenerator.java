@@ -42,26 +42,22 @@ public class VillageDatasetGenerator implements ModInitializer {
     public static final String MOD_ID = "village-dataset-generator";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    private static final int SAMPLE_COUNT = 5000;
+    private static final int SAMPLE_COUNT = 40000;
 
-    private static final int OUTPUT_SIZE_X = 64;
-    private static final int OUTPUT_SIZE_Y = 64;
-    private static final int OUTPUT_SIZE_Z = 64;
+    private static final int OUTPUT_SIZE_X = 32;
+    private static final int OUTPUT_SIZE_Y = 16;
+    private static final int OUTPUT_SIZE_Z = 32;
 
     // Larger horizontal area used to find and reset the whole village.
     private static final int PROBE_SIZE_X = 128;
     private static final int PROBE_SIZE_Y = OUTPUT_SIZE_Y;
     private static final int PROBE_SIZE_Z = 128;
 
-    private static final int MIN_Y = -64;
-    private static final int BASE_MIN_X = -64;
-    private static final int BASE_MIN_Z = -64;
-
-    private static final int CHUNK_RANGE = 100;
+    private static final int CHUNK_RANGE = 210;
 
     private static final GenerationSettings settings = new GenerationSettings(
-        new File("/mnt/c/Users/yiche/Downloads/village_dataset"),
-        500,
+        new File("/root/repos/minecraft-diffusion/generated/villages-32x16x32-run-01"),
+        SAMPLE_COUNT,
         new Dimensions(OUTPUT_SIZE_X, OUTPUT_SIZE_Y, OUTPUT_SIZE_Z),
         new Dimensions(PROBE_SIZE_X, PROBE_SIZE_Y, PROBE_SIZE_Z),
         20,

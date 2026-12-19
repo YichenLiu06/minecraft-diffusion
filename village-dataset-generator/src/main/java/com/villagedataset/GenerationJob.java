@@ -6,8 +6,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.enginehub.linbus.stream.token.LinToken.Int;
@@ -47,7 +45,8 @@ public class GenerationJob {
         LoggerFactory.getLogger(GenerationJob.class);
     public int jobIdCounter = 0;
     private GenerationSettings settings;
-    private Set<Long> usedChunks = new HashSet<>();
+    private int[] candidates;
+    private int nextCandidate;
     public BlockStateArrayMapper blockStateArrayMapper = new BlockStateArrayMapper();
 
     private static void discardEntities(
@@ -73,12 +72,20 @@ public class GenerationJob {
         this.settings = settings;
     }
 
-    public int tryOneSample(
+    private int tryOneSample(
             CommandContext<CommandSourceStack> context
     ) {
         CommandSourceStack source = context.getSource();
         CommandDispatcher<CommandSourceStack> dispatcher = source.dispatcher();
         ServerLevel level = source.getLevel();
+
+        int selected = ThreadLocalRandom.current().nextInt(nextCandidate, candidates.length);
+        int candidate = candidates[selected];
+        candidates[selected] = candidates[nextCandidate];
+        candidates[nextCandidate++] = candidate;
+        int minChunk = settings.chunkRange().minInclusive() / 2;
+        int chunkX = minChunk + candidate / chunkWidth();
+        int chunkZ = minChunk + candidate % chunkWidth();
 
         try {
             Files.createDirectories(settings.outputDirectory().toPath());
@@ -97,19 +104,6 @@ public class GenerationJob {
                 new BlockPos(1, -64 +settings.probeSize().y(), 1)
             );
             
-            ThreadLocalRandom random = ThreadLocalRandom.current();
-
-            int chunkX;
-            int chunkZ;
-            long key;
-
-            do {
-                chunkX = random.nextInt(settings.chunkRange().minInclusive()/2, settings.chunkRange().maxExclusive()/2);
-                chunkZ = random.nextInt(settings.chunkRange().minInclusive()/2, settings.chunkRange().maxExclusive()/2);
-                key = (((long) chunkX) << 32)
-                    | (chunkZ & 0xffffffffL);
-            } while (!usedChunks.add(key));
-
             int placeX = chunkX * 16 + 8;
             int placeZ = chunkZ * 16 + 8;
 
@@ -229,13 +223,17 @@ public class GenerationJob {
                 LOGGER.warn("No capture was made; skipping file write");
                 return 1;
             }
-            int[] flat = new int[settings.captureSize().x() * settings.captureSize().y() * settings.captureSize().z()];
+            short[] flat = new short[settings.captureSize().x() * settings.captureSize().y() * settings.captureSize().z()];
             int index = 0;
 
             for (int x = 0; x < settings.captureSize().x(); x++) {
                 for (int y = 0; y < settings.captureSize().y(); y++) {
                     for (int z = 0; z < settings.captureSize().z(); z++) {
-                        flat[index++] = capture[x][y][z];
+                        int id = capture[x][y][z];
+                        if (id < 0 || id > Short.MAX_VALUE) {
+                            throw new IOException("Block ID out of int16 range: " + id);
+                        }
+                        flat[index++] = (short) id;
                     }
                 }
             }
@@ -272,9 +270,25 @@ public class GenerationJob {
     public void generateDataset(
         CommandContext<CommandSourceStack> context
     ) throws CommandSyntaxException {
-        while (jobIdCounter < settings.targetSamples()) {
-            int result = tryOneSample(context);
+        if (candidates == null) {
+            int width = chunkWidth();
+            candidates = new int[Math.multiplyExact(width, width)];
+            for (int i = 0; i < candidates.length; i++) {
+                candidates[i] = i;
+            }
         }
+        while (jobIdCounter < settings.targetSamples() && nextCandidate < candidates.length) {
+            tryOneSample(context);
+        }
+        if (jobIdCounter < settings.targetSamples()) {
+            context.getSource().sendFailure(Component.literal(
+                "No unused chunk positions remain. Saved " + jobIdCounter + " captures."
+            ));
+        }
+    }
+
+    private int chunkWidth() {
+        return settings.chunkRange().maxExclusive() / 2 - settings.chunkRange().minInclusive() / 2;
     }
 
     public void saveBlockStateVocabulary(
@@ -303,7 +317,8 @@ public class GenerationJob {
 
     public void resetJob(){
         jobIdCounter = 0;
-        usedChunks.clear();
+        candidates = null;
+        nextCandidate = 0;
     }
 
     public BlockStateArrayMapper getBlockStateArrayMapper() {
